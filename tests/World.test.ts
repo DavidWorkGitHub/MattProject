@@ -191,3 +191,63 @@ Deno.test("removeCreature() takes it off the grid and clears the selection", () 
   assertEquals(world.getSelected(), null);
   assertEquals(world.getCreatures(), []);
 });
+
+Deno.test("batch() notifies once at the end, and not at all if nothing changed", () => {
+  const world = new World();
+  const observer = new CountingObserver();
+  world.attach(observer);
+  world.batch(() => {
+    world.addCreature(makeCreature("ant", 0, 0));
+    world.addCreature(makeCreature("ant", 0, 1));
+    world.addFood(new Food("carrot.png"), 1, 1);
+  });
+  assertEquals(observer.count, 1);
+  world.batch(() => {});
+  assertEquals(observer.count, 1);
+});
+
+Deno.test("nested batches notify only when the outermost one finishes", () => {
+  const world = new World();
+  const observer = new CountingObserver();
+  world.attach(observer);
+  world.batch(() => {
+    world.batch(() => world.addCreature(makeCreature("ant", 0, 0)));
+    assertEquals(observer.count, 0);
+    world.addFood(new Food("carrot.png"), 1, 1);
+  });
+  assertEquals(observer.count, 1);
+});
+
+Deno.test("undoMove() puts the creature back and returns the eaten prey to the world", () => {
+  const world = new World();
+  const snake = makeCreature("snake", 3, 4);
+  const rabbit = makeCreature("rabbit", 3, 5);
+  world.addCreature(snake);
+  world.addCreature(rabbit);
+  const result = world.moveCreature(snake, 0, 1)!;
+  assertEquals(world.undoMove(snake, result), true);
+  assertEquals(world.getSquare(3, 4), snake);
+  assertEquals(world.getSquare(3, 5), rabbit);
+  assertEquals(world.contains(rabbit), true);
+});
+
+Deno.test("undoMove() refuses, and changes nothing, if the old square has been taken", () => {
+  const world = new World();
+  const ant = makeCreature("ant", 3, 4);
+  world.addCreature(ant);
+  const result = world.moveCreature(ant, 0, 1)!;
+  const intruder = makeCreature("rabbit", 3, 4);
+  world.addCreature(intruder);
+  assertEquals(world.undoMove(ant, result), false);
+  assertEquals(world.getSquare(3, 5), ant);
+  assertEquals(world.getSquare(3, 4), intruder);
+});
+
+Deno.test("clear() empties the grid and the creature list", () => {
+  const world = new World();
+  world.addCreature(makeCreature("ant", 0, 0));
+  world.addFood(new Food("carrot.png"), 1, 1);
+  world.clear();
+  assertEquals(world.getCreatures(), []);
+  assertEquals(world.countFood(), 0);
+});

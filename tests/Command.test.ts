@@ -125,3 +125,25 @@ Deno.test("describe() lists every control, for the page", () => {
   assertEquals(labels.includes("add a snake"), true);
   assertEquals(labels.includes("undo the last move / add / selection"), true);
 });
+
+Deno.test("undo skips a command that can no longer be undone, and undoes the one before", () => {
+  const game = emptyGame();
+  const history = new CommandHistory();
+  const spawnA = new SpawnCreatureCommand(game, "ant");
+  const spawnB = new SpawnCreatureCommand(game, "rabbit");
+  history.run(spawnA);
+  history.run(spawnB);
+  const rabbit = game.world.getCreatures()[1];
+  game.world.removeCreature(rabbit); // e.g. it died, so "add a rabbit" can't be undone any more
+  assertEquals(history.undo(), true); // skipped the rabbit, undid the ant
+  assertEquals(game.world.getCreatures().length, 0);
+});
+
+Deno.test("speed keys change the shared SimulationConfig", () => {
+  const game = emptyGame();
+  const input = new InputHandler(game);
+  const before = game.config.framesPerTick;
+  input.handleKey("-");
+  assertEquals(game.config.framesPerTick > before, true);
+  assertEquals(SimulationConfig.getInstance().framesPerTick, game.config.framesPerTick);
+});
