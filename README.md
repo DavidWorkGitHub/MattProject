@@ -70,6 +70,35 @@ richer World, and `World.batch()` was added so it redraws once per tick). All th
 
 `src/main.ts` wires them together and runs the game loop.
 
+```mermaid
+classDiagram
+    direction LR
+    class World {
+        <<Model>>
+        +grid
+        +moveCreature()
+        +addCreature()
+    }
+    class Display {
+        <<View>>
+        +render()
+        +update(subject)
+    }
+    class Game {
+        <<Controller>>
+        +tick()
+        +selectCreature()
+    }
+    class InputHandler {
+        <<Controller>>
+        +handleKey(key)
+    }
+    Game --> World : changes
+    InputHandler --> Game : commands act on
+    Display --> World : reads
+    World ..> Display : notifies (Observer)
+```
+
 ### 2.2 Observer
 
 *From the starter project, kept and extended.*
@@ -82,6 +111,35 @@ The `Display` is told every time the `World` changes, so nobody has to poll for 
 | Observer | `Observer` (`src/observer/Observer.ts`). This interface has `update(subject)`. |
 | ConcreteSubject | `World`. Every change (`addCreature()`, `moveCreature()`, `removeCreature()`, `selectCreature()`, ...) calls `notify()`. |
 | ConcreteObserver | `Display`. Its `update()` calls `render()`. |
+
+```mermaid
+classDiagram
+    class Subject {
+        <<abstract>>
+        -observers Observer[]
+        +attach(observer) void
+        +detach(observer) void
+        #notify() void
+    }
+    class Observer {
+        <<interface>>
+        +update(subject) void
+    }
+    class World {
+        -batchDepth number
+        +batch(work) void
+        +markChanged() void
+        #notify() void
+    }
+    class Display {
+        +update(subject) void
+        +render() void
+    }
+    Subject <|-- World
+    Observer <|.. Display
+    Subject o-- "*" Observer : observers
+    Display --> World : reads the grid
+```
 
 **Extension: batching notifications.** Once creatures started moving on their own, one tick could move ten
 creatures and so cause ten redraws. `World.batch(work)` overrides `notify()` so that, inside a batch, changes
@@ -123,6 +181,39 @@ subscribers never refer to each other, only to the bus.
   - `EventLog` (`src/view/EventLog.ts`) keeps the latest events as sentences for the "What happened" panel.
   - `PopulationCounter` (`src/view/PopulationCounter.ts`) counts each species from `creatureAdded` and
     `creatureRemoved` alone, without ever looking at the grid.
+
+```mermaid
+classDiagram
+    class EventBus~Events~ {
+        -handlers Map
+        +subscribe(topic, handler) unsubscribe
+        +publish(topic, payload) void
+    }
+    class WorldEvents {
+        <<type>>
+        creatureAdded
+        creatureRemoved
+        creatureAte
+        stateChanged
+        message
+    }
+    class World {
+        +events EventBus~WorldEvents~
+    }
+    class EventLog {
+        +getEntries() string[]
+    }
+    class PopulationCounter {
+        +count(species) number
+        +summary() string
+    }
+    class CommandHistory
+    World *-- EventBus : publishes on
+    EventBus ..> WorldEvents : topics
+    CommandHistory ..> EventBus : publishes message
+    EventLog ..> EventBus : subscribes
+    PopulationCounter ..> EventBus : subscribes
+```
 
 ### 2.4 Singleton
 
@@ -176,6 +267,36 @@ so a run with the same `?seed=` behaves the same way every time, and tests can p
   had to change.
 - A species is data (`Species` interface: diet, prey, hunger rates, speed, sleepiness, fear distance, wander
   style). A new kind of creature is one new entry in `SPECIES`.
+
+```mermaid
+classDiagram
+    class CreatureFactory {
+        -random RandomSource
+        -made Map~string, number~
+        +speciesNames() string[]
+        +create(speciesName, row, col) Creature
+        +spawn(speciesName, world) Creature
+        +rebuild(name, speciesName, row, col, hunger, state) Creature
+    }
+    class Species {
+        <<interface>>
+        +name string
+        +diet string
+        +prey string[]
+        +hungryAt number
+        +moveEvery number
+        +wander string
+    }
+    class Creature
+    class Game
+    class SpawnCreatureCommand
+    CreatureFactory ..> Species : looks up in SPECIES
+    CreatureFactory ..> Creature : creates
+    CreatureFactory ..> MovementStrategy : creates
+    CreatureFactory ..> WanderingState : creates
+    Game --> CreatureFactory : starting population
+    SpawnCreatureCommand --> CreatureFactory : A / R / L / S keys
+```
 
 The food chain defined in `SPECIES`:
 
@@ -234,6 +355,36 @@ switch, by calling `creature.setState(new ...)`. There is no big `if (state === 
 | Context | `Creature`: `getState()`, `setState()`, `update()` |
 | State | `CreatureState` interface (`src/state/CreatureState.ts`): `name`, `badge`, `update(creature, world)` |
 | ConcreteStates | `WanderingState`, `HungryState`, `EatingState`, `SleepingState`, `FleeingState`, `PlayerControlledState`, `DeadState` |
+
+```mermaid
+classDiagram
+    class Creature {
+        -state CreatureState
+        +hunger number
+        +getState() CreatureState
+        +setState(state) void
+        +update(world) void
+    }
+    class CreatureState {
+        <<interface>>
+        +name string
+        +badge string
+        +update(creature, world) void
+        +clone() CreatureState
+    }
+    class LivingState {
+        <<abstract>>
+    }
+    Creature o-- CreatureState : current state
+    CreatureState <|.. LivingState
+    CreatureState <|.. EatingState
+    CreatureState <|.. DeadState
+    LivingState <|-- WanderingState
+    LivingState <|-- HungryState
+    LivingState <|-- SleepingState
+    LivingState <|-- FleeingState
+    LivingState <|-- PlayerControlledState
+```
 
 ```mermaid
 stateDiagram-v2
@@ -296,6 +447,47 @@ shared helpers `isThreatened()` and `moveUsing(strategy, ...)`, which is where S
 `EatingState` and `DeadState` implement `CreatureState` directly, because they don't follow the outline (a
 creature can't starve while eating).
 
+```mermaid
+classDiagram
+    class LivingState {
+        <<abstract>>
+        +update(creature, world) void
+        #hungerPerTick(creature) number
+        #nextState(creature, world) CreatureState
+        #act(creature, world)* void
+        #isThreatened(creature, world) boolean
+        #moveUsing(strategy, creature, world)
+    }
+    class WanderingState {
+        #nextState() CreatureState
+        #act() void
+    }
+    class HungryState {
+        #nextState() CreatureState
+        #act() void
+    }
+    class SleepingState {
+        -ticksLeft number
+        #hungerPerTick() number
+        #nextState() CreatureState
+        #act() void
+    }
+    class FleeingState {
+        #nextState() CreatureState
+        #act() void
+    }
+    class PlayerControlledState {
+        #hungerPerTick() number
+        #act() void
+    }
+    LivingState <|-- WanderingState
+    LivingState <|-- HungryState
+    LivingState <|-- SleepingState
+    LivingState <|-- FleeingState
+    LivingState <|-- PlayerControlledState
+    note for LivingState "update() is the template method:\n1 hunger += hungerPerTick()\n2 starved? then Dead\n3 nextState()? then switch\n4 otherwise act()"
+```
+
 ### 2.9 Command
 
 Every action the player can take is an object with `execute()`. Actions that can be undone also have `undo()`.
@@ -317,6 +509,40 @@ Every action the player can take is an object with `execute()`. Actions that can
 - `MoveCommand` remembers the `MoveResult` (where the creature came from, and what it ate) and the hunger
   before the move. Undo uses `World.undoMove()` to put the creature back and **restore the eaten carrot (or
   creature)**.
+
+```mermaid
+classDiagram
+    class Command {
+        <<interface>>
+        +description string
+        +execute() boolean
+        +undo() boolean
+    }
+    class InputHandler {
+        -bindings KeyBinding[]
+        +bind(keys, label, makeCommand) void
+        +describe() list
+        +handleKey(key) boolean
+    }
+    class CommandHistory {
+        -done Command[]
+        +run(command) boolean
+        +undo() boolean
+    }
+    Command <|.. MoveCommand
+    Command <|.. SelectCreatureCommand
+    Command <|.. SpawnCreatureCommand
+    Command <|.. AddFoodCommand
+    Command <|.. TogglePauseCommand
+    Command <|.. StepCommand
+    Command <|.. ChangeSpeedCommand
+    Command <|.. ToggleCommand
+    InputHandler --> CommandHistory : runs commands through
+    InputHandler ..> Command : creates
+    CommandHistory o-- "*" Command : undo stack
+    MoveCommand --> World : receiver
+    SpawnCreatureCommand --> CreatureFactory : receiver
+```
 
 ```mermaid
 sequenceDiagram
