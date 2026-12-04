@@ -1,11 +1,15 @@
 // The MODEL: a grid of squares. Each square is empty (null), or has a creature or some food in it.
 // No DOM in here - so it can be tested with Deno, away from the browser.
 // It is also the SUBJECT in the Observer pattern: every change to it notifies its observers (e.g. the Display).
+// And it PUBLISHES what happened (a creature ate, changed state, ...) on its event bus, `events`, for anyone
+// who subscribes (e.g. the EventLog and the PopulationCounter).
 
 import { Creature } from "./Creature.ts";
 import { Food } from "./Food.ts";
 import { randomItem, RandomSource } from "./Random.ts";
+import { EventBus } from "../observer/EventBus.ts";
 import { Subject } from "../observer/Subject.ts";
+import type { WorldEvents } from "./WorldEvents.ts";
 
 export const WIDTH = 20;
 export const HEIGHT = 12;
@@ -21,6 +25,7 @@ export interface MoveResult {
 
 export class World extends Subject {
   public readonly grid: Square[][];
+  public readonly events = new EventBus<WorldEvents>();
   private readonly creatures: Creature[] = []; // every creature on the grid, in the order they were added
   private selected: Creature | null = null; // the creature the player controls - null if none
   private batchDepth = 0; // > 0 while inside batch(): changes are counted, not notified
@@ -120,6 +125,11 @@ export class World extends Subject {
   public addCreature(creature: Creature): void {
     this.grid[creature.row][creature.col] = creature;
     this.creatures.push(creature);
+    creature.onStateChange((c, from, to) => {
+      this.events.publish("stateChanged", { creature: c, from, to });
+      this.notify();
+    });
+    this.events.publish("creatureAdded", { creature });
     this.notify();
   }
 
@@ -134,6 +144,8 @@ export class World extends Subject {
     if (this.selected === creature) {
       this.selected = null;
     }
+    creature.onStateChange(null);
+    this.events.publish("creatureRemoved", { creature });
     this.notify();
   }
 
@@ -213,6 +225,7 @@ export class World extends Subject {
     if (eaten instanceof Creature) {
       this.creatures.splice(this.creatures.indexOf(eaten), 1);
       if (this.selected === eaten) this.selected = null;
+      eaten.onStateChange(null);
     }
 
     const result: MoveResult = { fromRow: creature.row, fromCol: creature.col, eaten };
@@ -220,6 +233,10 @@ export class World extends Subject {
     creature.row = newRow;
     creature.col = newCol;
     this.grid[newRow][newCol] = creature;
+    if (eaten) {
+      this.events.publish("creatureAte", { creature, meal: eaten });
+      if (eaten instanceof Creature) this.events.publish("creatureRemoved", { creature: eaten });
+    }
     this.notify();
     return result;
   }

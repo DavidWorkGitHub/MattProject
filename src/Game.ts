@@ -9,6 +9,8 @@ import { Food } from "./model/Food.ts";
 import { World } from "./model/World.ts";
 import { PlayerControlledState } from "./state/PlayerControlledState.ts";
 import { WanderingState } from "./state/WanderingState.ts";
+import { EventLog } from "./view/EventLog.ts";
+import { PopulationCounter } from "./view/PopulationCounter.ts";
 
 export const FOOD_IMAGE = "images/sprites/carrot.png";
 
@@ -16,6 +18,8 @@ export class Game {
   public readonly world: World;
   public readonly factory: CreatureFactory;
   public readonly config: SimulationConfig;
+  public readonly log: EventLog;
+  public readonly population: PopulationCounter;
   public paused = false;
   private tickCount = 0;
 
@@ -23,6 +27,9 @@ export class Game {
     this.config = config;
     this.world = new World();
     this.factory = new CreatureFactory(config.getRandom());
+    // subscribe BEFORE the creatures are added, so they are counted
+    this.log = new EventLog(this.world.events);
+    this.population = new PopulationCounter(this.world.events);
 
     const start: [string, number][] = [
       ["ant", config.startAnts],
@@ -59,6 +66,7 @@ export class Game {
    */
   public tick(): void {
     this.tickCount++;
+    this.log.setTick(this.tickCount);
     this.world.batch(() => {
       for (const creature of this.world.getCreatures()) {
         if (this.world.contains(creature)) { // it may have been eaten earlier in this tick

@@ -16,6 +16,8 @@ export class Display implements Observer {
   private readonly table: HTMLTableElement | null;
   private readonly status: HTMLParagraphElement | null;
   private readonly counters: HTMLParagraphElement | null;
+  private readonly population: HTMLElement | null;
+  private readonly log: HTMLElement | null;
   private renderCount = 0; // how many times render() has been called
 
   constructor(game: Game) {
@@ -24,6 +26,8 @@ export class Display implements Observer {
     this.table = document.querySelector<HTMLTableElement>("#grid");
     this.status = document.querySelector<HTMLParagraphElement>("#status");
     this.counters = document.querySelector<HTMLParagraphElement>("#counters");
+    this.population = document.querySelector<HTMLElement>("#population");
+    this.log = document.querySelector<HTMLElement>("#log");
   }
 
   /** Called by the World (via notify()) every time it changes. */
@@ -68,5 +72,12 @@ export class Display implements Observer {
       ? `Selected: ${selectedCreature.name} - ${selectedCreature.getState().name}, ` +
         `hunger ${Math.round(selectedCreature.hunger)} / ${selectedCreature.species.starveAt}`
       : "Selected: nothing";
+
+    if (this.population) {
+      this.population.textContent = this.game.population.summary() || "everyone has died";
+    }
+    if (this.log) {
+      this.log.innerHTML = this.game.log.getEntries().map((entry) => `<li>${entry}</li>`).join("");
+    }
   }
 }
