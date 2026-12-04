@@ -55,26 +55,57 @@ input, select { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px
 
 /* --- this project --- */
 main { max-width: none; } /* use the full width of the window */
+h1 { margin-bottom: 0.2em; }
+h2 { font-size: 1rem; margin: 0 0 6px; color: var(--accent-dark); }
+#status, #counters { margin: 4px 0; }
+.small { font-size: 0.85em; }
 
-/* Each square is as big as fits: the window width / 20 columns, or the height / 12 rows, whichever is
-   smaller (so squares stay square). 220px leaves room for the heading and text above the grid. */
-:root { --square: min(calc((100vw - 32px) / 20), calc((100vh - 220px) / 12)); }
+/* the grid on the left, the panels on the right (underneath on a narrow window) */
+.layout { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+aside { flex: 1 1 260px; min-width: 260px; max-width: 420px; }
+aside .card { margin: 0 0 12px; }
+#log, #controls { margin: 0; padding-left: 0; list-style: none; font-size: 0.9em; }
+#log li { border-bottom: 1px solid var(--line); padding: 2px 0; }
+#controls li { padding: 2px 0; }
+kbd {
+  display: inline-block; min-width: 2.2em; text-align: center;
+  padding: 0 5px; margin-right: 6px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; background: var(--card); font: 0.85em ui-monospace, monospace;
+}
 
-#grid { border-collapse: collapse; background: var(--card); margin: 0 auto; }
+/* Each square is as big as fits: the space left of the panels / 20 columns, or the height / 12 rows,
+   whichever is smaller (so squares stay square). */
+:root { --square: min(calc((100vw - 340px) / 20), calc((100vh - 150px) / 12)); }
+
+#grid { border-collapse: collapse; background: var(--card); }
 #grid td {
+  position: relative;
   background: #c8f0c0; /* light green - shows through the transparent sprites */
   width: var(--square);
-  min-width: 24px;
+  min-width: 26px;
   height: var(--square);
+  min-height: 26px;
   padding: 0;
   border: 1px solid var(--line);
   text-align: center;
 }
-#grid img { width: 85%; height: auto; display: block; margin: auto; }
-
-/* yellow outline */
-#grid td.selected { 
-    outline: 2px solid #008f18; 
-    outline-offset: -2px; 
-} 
+#grid img { width: 80%; height: auto; display: block; margin: auto; }
 #grid img[alt="rabbit"] { filter: brightness(0.8); } /* darker rabbit, so it shows up on the green */
+
+/* SelectionDecorator */
+#grid td.selected { outline: 3px solid #1d4ed8; outline-offset: -3px; background: #dbe6ff; }
+/* DeadDecorator */
+#grid td.dead img { filter: grayscale(1) opacity(0.45); transform: rotate(180deg); }
+/* StateBadgeDecorator */
+#grid .badge {
+  position: absolute; top: 1px; right: 1px; min-width: 1.2em; padding: 0 2px;
+  font: bold 11px/1.2 ui-monospace, monospace; border-radius: 3px; color: #fff; background: #555;
+}
+#grid .badge-q { background: #d97706; }
+#grid .badge-\! { background: #dc2626; }
+#grid .badge-z { background: #6366f1; }
+#grid .badge-\* { background: #16a34a; }
+#grid .badge-P { background: #1d4ed8; }
+/* HungerBarDecorator */
+#grid .hunger { position: absolute; left: 8%; right: 8%; bottom: 2px; height: 4px; background: #0002; border-radius: 2px; }
+#grid .hunger span { display: block; height: 100%; border-radius: 2px; }

@@ -34,6 +34,7 @@ export class Game {
     const start: [string, number][] = [
       ["ant", config.startAnts],
       ["rabbit", config.startRabbits],
+      ["lizard", config.startLizards],
       ["snake", config.startSnakes],
     ];
     for (const [species, count] of start) {

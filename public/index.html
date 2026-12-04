@@ -4,17 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/styles.css" />
-    <title>Artificial Life</title>
+    <title>Artificial Life - Design Patterns</title>
   </head>
   <body>
     <main>
       <h1>Artificial Life</h1>
-      <p class="muted">Press <b>1</b> for the ant, <b>2</b> for the rabbit, then the <b>arrow keys</b> to move it.</p>
       <p id="status">(if you can read this, dist/app.js has not run - build the project)</p>
       <p id="counters" class="muted"></p>
 
-      <!-- main.ts rebuilds this table every time the world changes -->
-      <table id="grid"></table>
+      <div class="layout">
+        <!-- Display rebuilds this table every time the world changes -->
+        <table id="grid"></table>
+
+        <aside>
+          <section class="card">
+            <h2>Population</h2>
+            <p id="population"></p>
+          </section>
+          <section class="card">
+            <h2>What happened</h2>
+            <ul id="log"></ul>
+          </section>
+          <section class="card">
+            <h2>Controls</h2>
+            <ul id="controls"></ul>
+            <p class="muted small">Badges: <b>?</b> hungry, <b>*</b> eating, <b>z</b> sleeping, <b>!</b> fleeing,
+              <b>P</b> player controlled, <b>x</b> dead. The bar under each creature shows how full it is.</p>
+          </section>
+        </aside>
+      </div>
     </main>
 
     <script src="app.js"></script>

@@ -23,6 +23,7 @@ function emptyGame(): Game {
   config.startAnts = 0;
   config.startRabbits = 0;
   config.startSnakes = 0;
+  config.startLizards = 0;
   config.startFood = 0;
   return new Game(config);
 }

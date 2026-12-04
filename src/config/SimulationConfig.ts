@@ -7,7 +7,7 @@
 // after that.
 //
 // Settings can be changed from the page's address (the query string), e.g.
-//   dist/index.html?seed=42&rabbits=4&snakes=2&speed=8
+//   dist/index.html?seed=42&rabbits=4&lizards=1&snakes=2&speed=8
 // - see applyQueryString().
 
 import { RandomSource, SeededRandom } from "../model/Random.ts";
@@ -25,6 +25,7 @@ export class SimulationConfig {
   /** How many of each creature, and food, there are at the start. */
   public startAnts = 3;
   public startRabbits = 3;
+  public startLizards = 2;
   public startSnakes = 1;
   public startFood = 8;
 
@@ -75,6 +76,7 @@ export class SimulationConfig {
    * | speed    | framesPerTick    |
    * | ants     | startAnts        |
    * | rabbits  | startRabbits     |
+   * | lizards  | startLizards     |
    * | snakes   | startSnakes      |
    * | food     | startFood        |
    * | regrow   | foodRegrowEvery  |
@@ -94,6 +96,7 @@ export class SimulationConfig {
     if (speed !== null && speed > 0) this.framesPerTick = speed;
     this.startAnts = read("ants") ?? this.startAnts;
     this.startRabbits = read("rabbits") ?? this.startRabbits;
+    this.startLizards = read("lizards") ?? this.startLizards;
     this.startSnakes = read("snakes") ?? this.startSnakes;
     this.startFood = read("food") ?? this.startFood;
     this.foodRegrowEvery = read("regrow") ?? this.foodRegrowEvery;

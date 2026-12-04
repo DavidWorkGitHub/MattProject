@@ -12,6 +12,7 @@ function smallConfig(): SimulationConfig {
   config.startAnts = 2;
   config.startRabbits = 1;
   config.startSnakes = 1;
+  config.startLizards = 0;
   config.startFood = 5;
   return config;
 }
@@ -42,6 +43,7 @@ Deno.test("food grows back every foodRegrowEvery ticks", () => {
   config.startAnts = 0;
   config.startRabbits = 0;
   config.startSnakes = 0;
+  config.startLizards = 0;
   config.foodRegrowEvery = 2;
   const game = new Game(config);
   game.tick();
