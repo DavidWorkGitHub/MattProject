@@ -147,3 +147,16 @@ Deno.test("speed keys change the shared SimulationConfig", () => {
   assertEquals(game.config.framesPerTick > before, true);
   assertEquals(SimulationConfig.getInstance().framesPerTick, game.config.framesPerTick);
 });
+
+Deno.test("clicking a creature takes control of it; clicking an empty square does nothing; undo works", () => {
+  const game = emptyGame();
+  const input = new InputHandler(game);
+  const ant = makeCreature("ant", 4, 4);
+  game.world.addCreature(ant);
+  assertEquals(input.handleClick(0, 0), false);
+  assertEquals(input.handleClick(4, 4), true);
+  assertEquals(game.world.getSelected(), ant);
+  input.handleKey("u");
+  assertEquals(game.world.getSelected(), null);
+  assertEquals(input.handleClick(-1, 99), false);
+});

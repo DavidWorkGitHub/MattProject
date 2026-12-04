@@ -89,6 +89,7 @@ kbd {
   border: 1px solid var(--line);
   text-align: center;
 }
+#grid td:has(img:not([alt="food"])) { cursor: pointer; } /* creatures can be clicked */
 #grid img { width: 80%; height: auto; display: block; margin: auto; }
 #grid img[alt="rabbit"] { filter: brightness(0.8); } /* darker rabbit, so it shows up on the green */
 

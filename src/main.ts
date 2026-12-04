@@ -29,6 +29,14 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// Clicking a creature takes control of it (through the same Command / undo history as the keys).
+document.querySelector("#grid")?.addEventListener("click", (event) => {
+  const cell = (event.target as HTMLElement).closest("td");
+  if (cell?.dataset.row !== undefined && cell.dataset.col !== undefined) {
+    input.handleClick(Number(cell.dataset.row), Number(cell.dataset.col));
+  }
+});
+
 // The game loop: the browser calls frame() about 60 times a second. Every config.framesPerTick frames (unless
 // paused) the simulation takes one tick.
 let frameCount = 0;

@@ -66,16 +66,16 @@ export class Display implements Observer {
     if (!this.table) return;
 
     let html = "";
-    for (const row of this.world.grid) {
+    this.world.grid.forEach((squares, row) => {
       html += "<tr>";
-      for (const square of row) {
+      squares.forEach((square, col) => {
         const cell = this.renderer.render(square, this.world);
         const classes = cell.classes.length > 0 ? ` class="${cell.classes.join(" ")}"` : "";
         const title = cell.title ? ` title="${cell.title}"` : "";
-        html += `<td${classes}${title}>${cell.content}</td>`;
-      }
+        html += `<td data-row="${row}" data-col="${col}"${classes}${title}>${cell.content}</td>`;
+      });
       html += "</tr>";
-    }
+    });
     this.table.innerHTML = html;
 
     const selected = this.world.getSelected();

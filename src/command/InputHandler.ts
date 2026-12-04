@@ -3,7 +3,7 @@
 // a new control is one new line in the table.
 
 import type { Game } from "../Game.ts";
-import type { Creature } from "../model/Creature.ts";
+import { Creature } from "../model/Creature.ts";
 import { DOWN, LEFT, RIGHT, UP } from "../strategy/MovementStrategy.ts";
 import { AddFoodCommand } from "./AddFoodCommand.ts";
 import type { Command } from "./Command.ts";
@@ -75,6 +75,20 @@ export class InputHandler {
   /** Every binding, plus undo - for the list of controls on the page. */
   public describe(): { keys: readonly string[]; label: string }[] {
     return [...this.bindings, { keys: ["u"], label: "undo the last move / add / selection" }];
+  }
+
+  /**
+   * Handles a click on a square: clicking a creature takes control of it (the same SelectCreatureCommand as
+   * the number keys, so it can be undone). Returns true if it did something.
+   */
+  public handleClick(row: number, col: number): boolean {
+    if (!this.game.world.isInside(row, col)) return false;
+    const square = this.game.world.getSquare(row, col);
+    if (!(square instanceof Creature)) return false;
+    const command = new SelectCreatureCommand(this.game, square);
+    const did = this.history.run(command);
+    if (did) this.game.world.events.publish("message", { text: command.description });
+    return did;
   }
 
   /** Handles one key press. Returns true if the key is one it knows. */
