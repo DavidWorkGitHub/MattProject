@@ -20,7 +20,7 @@ export class Display implements Observer {
   private readonly log: HTMLElement | null;
   private renderCount = 0; // how many times render() has been called
 
-  constructor(game: Game) {
+  constructor(game: Game, controls: { keys: readonly string[]; label: string }[] = []) {
     this.game = game;
     this.world = game.world;
     this.table = document.querySelector<HTMLTableElement>("#grid");
@@ -28,6 +28,7 @@ export class Display implements Observer {
     this.counters = document.querySelector<HTMLParagraphElement>("#counters");
     this.population = document.querySelector<HTMLElement>("#population");
     this.log = document.querySelector<HTMLElement>("#log");
+    Display.showControls(controls);
   }
 
   /** Called by the World (via notify()) every time it changes. */
@@ -35,6 +36,17 @@ export class Display implements Observer {
     if (subject === this.world) {
       this.render();
     }
+  }
+
+  /** Fills the list of controls (#controls) from the key bindings. */
+  private static showControls(controls: { keys: readonly string[]; label: string }[]): void {
+    const list = document.querySelector<HTMLElement>("#controls");
+    if (!list) return;
+    const keyName = (key: string) => ({ " ": "Space", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→" })[key] ?? key.toUpperCase();
+    list.innerHTML = controls.map(({ keys, label }) => {
+      const shown = keys.length > 3 ? `${keyName(keys[0])} - ${keyName(keys[keys.length - 1])}` : keys.map(keyName).join(" / ");
+      return `<li><kbd>${shown}</kbd> ${label}</li>`;
+    }).join("");
   }
 
   /** Shows the frame count and the render() count. Called every frame, so it is kept cheap. */

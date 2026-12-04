@@ -3,6 +3,7 @@
 // game loop.
 
 import { SimulationConfig } from "./config/SimulationConfig.ts";
+import { InputHandler } from "./command/InputHandler.ts";
 import { Display } from "./view/Display.ts";
 import { Game } from "./Game.ts";
 
@@ -10,14 +11,15 @@ const config = SimulationConfig.getInstance();
 config.applyQueryString(location.search); // e.g. dist/index.html?seed=42&rabbits=5
 
 const game = new Game(config);
-const display = new Display(game);
+const input = new InputHandler(game);
+const display = new Display(game, input.describe());
 game.world.attach(display); // the Display observes the World - it is told every time the world changes
 display.render(); // draw the first frame - nothing has changed yet, so nobody has been notified
 
 document.addEventListener("keydown", (event) => {
-  game.handleKey(event.key); // any change to the world notifies the Display, which redraws
-
-  if (event.key.startsWith("Arrow") || event.key === " " || event.key === "Tab") {
+  if (event.ctrlKey || event.metaKey || event.altKey) return; // leave the browser's own shortcuts alone
+  // the InputHandler turns the key into a Command and runs it; any change to the world notifies the Display
+  if (input.handleKey(event.key)) {
     event.preventDefault(); // stop these keys scrolling the page or moving the focus
   }
 });

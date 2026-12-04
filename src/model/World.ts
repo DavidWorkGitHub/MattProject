@@ -210,6 +210,30 @@ export class World extends Subject {
   }
 
   /**
+   * Undoes a move made by moveCreature(): puts the creature back where it came from, and whatever it ate
+   * back where it was. Returns false (and changes nothing) if that is no longer possible - the creature has
+   * gone, or something else has moved into the square it came from.
+   */
+  public undoMove(creature: Creature, result: MoveResult): boolean {
+    if (!this.contains(creature) || !this.isEmpty(result.fromRow, result.fromCol)) return false;
+    this.batch(() => {
+      const row = creature.row;
+      const col = creature.col;
+      this.grid[row][col] = null;
+      creature.row = result.fromRow;
+      creature.col = result.fromCol;
+      this.grid[result.fromRow][result.fromCol] = creature;
+      if (result.eaten instanceof Creature) {
+        this.addCreature(result.eaten); // its row and col never changed
+      } else if (result.eaten instanceof Food) {
+        this.addFood(result.eaten, row, col);
+      }
+      this.notify();
+    });
+    return true;
+  }
+
+  /**
    * Moves a creature one step (dRow, dCol). It stays where it is - and null is returned - if that would take
    * it off the grid, or into a creature it doesn't eat. If there is food (or prey) there, it eats it: the
    * eaten thing is taken off the grid, and returned in the result.
