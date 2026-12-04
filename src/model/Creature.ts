@@ -1,7 +1,15 @@
 // A creature that lives on the grid. It knows its name, its species, where it is, and how hungry it is.
 
 import type { Species } from "../factory/Species.ts";
+import type { MovementStrategy } from "../strategy/MovementStrategy.ts";
 import { Food } from "./Food.ts";
+
+/** The ways a creature can move: the CreatureFactory gives each creature its own set. */
+export interface CreatureStrategies {
+  wander: MovementStrategy;
+  seekFood: MovementStrategy;
+  flee: MovementStrategy;
+}
 
 export class Creature {
   public readonly name: string;
@@ -9,12 +17,14 @@ export class Creature {
   public row: number;
   public col: number;
   public hunger = 0;
+  public strategies: CreatureStrategies;
 
-  constructor(name: string, species: Species, row: number, col: number) {
+  constructor(name: string, species: Species, row: number, col: number, strategies: CreatureStrategies) {
     this.name = name;
     this.species = species;
     this.row = row;
     this.col = col;
+    this.strategies = strategies;
   }
 
   public get image(): string {

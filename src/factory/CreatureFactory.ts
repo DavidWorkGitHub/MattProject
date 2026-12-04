@@ -1,11 +1,16 @@
 // FACTORY: the one place that knows how to build a creature. Callers ask for a species by name -
 // factory.create("rabbit", row, col) - and get back a creature that is ready to go: named ("rabbit 3"), with
-// its species' settings. Nobody else calls "new Creature(...)", so when building a creature gets more
+// its species' settings and its STRATEGIES for moving (see strategy/). Nobody else calls "new Creature(...)", so when building a creature gets more
 // complicated (strategies, a starting state, ...), only this class changes.
 
 import { Creature } from "../model/Creature.ts";
 import { RandomSource } from "../model/Random.ts";
 import { World } from "../model/World.ts";
+import { FleeStrategy } from "../strategy/FleeStrategy.ts";
+import { MovementStrategy } from "../strategy/MovementStrategy.ts";
+import { PatrolStrategy } from "../strategy/PatrolStrategy.ts";
+import { RandomWalkStrategy } from "../strategy/RandomWalkStrategy.ts";
+import { SeekStrategy } from "../strategy/SeekStrategy.ts";
 import { SPECIES, Species } from "./Species.ts";
 
 export class CreatureFactory {
@@ -30,7 +35,12 @@ export class CreatureFactory {
     const number = (this.made.get(speciesName) ?? 0) + 1;
     this.made.set(speciesName, number);
 
-    return new Creature(`${speciesName} ${number}`, species, row, col);
+    const wander: MovementStrategy = species.wander === "patrol"
+      ? new PatrolStrategy(this.random)
+      : new RandomWalkStrategy(this.random);
+    const strategies = { wander, seekFood: SeekStrategy.food(), flee: new FleeStrategy() };
+
+    return new Creature(`${speciesName} ${number}`, species, row, col, strategies);
   }
 
   /** Makes a creature in a random empty square of the world, and adds it. Null if the world is full. */
