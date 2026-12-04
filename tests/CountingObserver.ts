@@ -1,7 +1,7 @@
 // A test double (not a test file): an Observer that just counts how many times it has been told about a change.
 
-import { Observer } from "../src/Observer.ts";
-import { Subject } from "../src/Subject.ts";
+import { Observer } from "../src/observer/Observer.ts";
+import { Subject } from "../src/observer/Subject.ts";
 
 export class CountingObserver implements Observer {
   public count = 0;

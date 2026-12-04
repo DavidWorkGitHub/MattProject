@@ -1,9 +1,9 @@
 // Tests for src/World.ts - run on every save by "deno task dev", results in test_output/.
 
 import { assertEquals } from "@std/assert";
-import { Creature } from "../src/Creature.ts";
-import { Food } from "../src/Food.ts";
-import { HEIGHT, WIDTH, World } from "../src/World.ts";
+import { Creature } from "../src/model/Creature.ts";
+import { Food } from "../src/model/Food.ts";
+import { HEIGHT, WIDTH, World } from "../src/model/World.ts";
 import { CountingObserver } from "./CountingObserver.ts";
 
 Deno.test("the grid is 20 wide by 12 high", () => {

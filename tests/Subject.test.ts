@@ -1,7 +1,7 @@
 // Tests for src/Subject.ts - the Subject half of the Observer pattern.
 
 import { assertEquals } from "@std/assert";
-import { Subject } from "../src/Subject.ts";
+import { Subject } from "../src/observer/Subject.ts";
 import { CountingObserver } from "./CountingObserver.ts";
 
 // Subject is abstract, so the tests need a subject of their own - one that can announce a change.

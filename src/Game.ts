@@ -2,9 +2,9 @@
 // No DOM in here either - main.ts passes in the name of each key that is pressed.
 // It doesn't tell the Display about changes: the World does that itself, by notifying its observers.
 
-import { Creature } from "./Creature.ts";
-import { Food } from "./Food.ts";
-import { World } from "./World.ts";
+import { Creature } from "./model/Creature.ts";
+import { Food } from "./model/Food.ts";
+import { World } from "./model/World.ts";
 
 export class Game {
   public readonly world: World;

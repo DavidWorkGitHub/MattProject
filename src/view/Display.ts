@@ -3,11 +3,11 @@
 // It is also an OBSERVER in the Observer pattern: attached to the World, it is told every time the world
 // changes - and redraws.
 
-import { Creature } from "./Creature.ts";
-import { Food } from "./Food.ts";
-import { Observer } from "./Observer.ts";
-import { Subject } from "./Subject.ts";
-import { World } from "./World.ts";
+import { Creature } from "../model/Creature.ts";
+import { Food } from "../model/Food.ts";
+import { Observer } from "../observer/Observer.ts";
+import { Subject } from "../observer/Subject.ts";
+import { World } from "../model/World.ts";
 
 export class Display implements Observer {
   private readonly world: World;

@@ -1,7 +1,7 @@
 // main.ts wires everything together: it creates the game and its display, attaches the display to the world
 // as an observer, passes each key press to the game, and runs the game loop.
 
-import { Display } from "./Display.ts";
+import { Display } from "./view/Display.ts";
 import { Game } from "./Game.ts";
 
 const game = new Game();

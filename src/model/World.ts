@@ -4,7 +4,7 @@
 
 import { Creature } from "./Creature.ts";
 import { Food } from "./Food.ts";
-import { Subject } from "./Subject.ts";
+import { Subject } from "../observer/Subject.ts";
 
 export const WIDTH = 20;
 export const HEIGHT = 12;
