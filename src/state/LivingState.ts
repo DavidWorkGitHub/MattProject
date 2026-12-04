@@ -39,6 +39,9 @@ export abstract class LivingState implements CreatureState {
     this.act(creature, world);
   }
 
+  /** Every state can make a copy of itself (see CreatureState.clone()). */
+  public abstract clone(): CreatureState;
+
   /** Hook: how much hungrier the creature gets this tick. */
   protected hungerPerTick(creature: Creature): number {
     return creature.species.hungerPerTick;

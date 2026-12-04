@@ -32,4 +32,8 @@ export class SleepingState extends LivingState {
   protected act(): void {
     this.ticksLeft--;
   }
+
+  public clone(): SleepingState {
+    return new SleepingState(this.ticksLeft);
+  }
 }

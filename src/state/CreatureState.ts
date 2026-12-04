@@ -20,4 +20,9 @@ export interface CreatureState {
   readonly badge: string;
   /** One tick of the simulation, for a creature in this state. */
   update(creature: Creature, world: World): void;
+  /**
+   * A copy of this state, with its own data (e.g. how long is left to sleep). Used by the Memento: a saved
+   * snapshot must not share a state object with a live creature, or the snapshot would change as it runs.
+   */
+  clone(): CreatureState;
 }

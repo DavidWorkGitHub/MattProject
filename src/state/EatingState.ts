@@ -21,6 +21,12 @@ export class EatingState implements CreatureState {
     this.meal = meal;
   }
 
+  public clone(): EatingState {
+    const copy = new EatingState(this.totalTicks, this.meal);
+    copy.ticksLeft = this.ticksLeft;
+    return copy;
+  }
+
   public update(creature: Creature, _world: World): void {
     creature.hunger = Math.max(0, creature.hunger - creature.species.mealValue / this.totalTicks);
     this.ticksLeft--;

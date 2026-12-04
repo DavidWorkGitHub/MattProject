@@ -19,4 +19,8 @@ export class FleeingState extends LivingState {
   protected act(creature: Creature, world: World): void {
     this.moveUsing(creature.strategies.flee, creature, world);
   }
+
+  public clone(): FleeingState {
+    return new FleeingState(); // no data of its own, so a new one is an exact copy
+  }
 }

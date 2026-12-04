@@ -9,6 +9,7 @@ import { Food } from "./model/Food.ts";
 import { World } from "./model/World.ts";
 import { PlayerControlledState } from "./state/PlayerControlledState.ts";
 import { WanderingState } from "./state/WanderingState.ts";
+import { CreatureRecord, GameMemento } from "./memento/GameMemento.ts";
 import { EventLog } from "./view/EventLog.ts";
 import { PopulationCounter } from "./view/PopulationCounter.ts";
 
@@ -80,6 +81,54 @@ export class Game {
       }
       this.world.markChanged(); // hunger has changed, even if nothing moved
     });
+  }
+
+  /**
+   * MEMENTO (the Originator makes one): a snapshot of everything needed to come back to this moment. States
+   * are cloned, so the snapshot shares nothing with the live creatures.
+   */
+  public createMemento(): GameMemento {
+    const selected = this.world.getSelected();
+    const creatures: CreatureRecord[] = this.world.getCreatures().map((c) => ({
+      name: c.name,
+      species: c.species.name,
+      row: c.row,
+      col: c.col,
+      hunger: c.hunger,
+      state: c.getState().clone(),
+      selected: c === selected,
+    }));
+    const food: { row: number; col: number }[] = [];
+    this.world.grid.forEach((squares, row) =>
+      squares.forEach((square, col) => {
+        if (square instanceof Food) food.push({ row, col });
+      })
+    );
+    return new GameMemento(this.tickCount, creatures, food, this.factory.getCounts());
+  }
+
+  /**
+   * MEMENTO (the Originator goes back to one): empties the world and rebuilds it exactly as the snapshot
+   * says - in one batch, so the Display redraws once. The memento itself is not changed, so it can be
+   * restored again later.
+   */
+  public restore(memento: GameMemento): void {
+    this.world.batch(() => {
+      this.world.clear();
+      for (const { row, col } of memento.food) {
+        this.world.addFood(new Food(FOOD_IMAGE), row, col);
+      }
+      for (const record of memento.creatures) {
+        const creature = this.factory.rebuild(
+          record.name, record.species, record.row, record.col, record.hunger, record.state.clone(),
+        );
+        this.world.addCreature(creature);
+        if (record.selected) this.world.selectCreature(creature);
+      }
+    });
+    this.factory.setCounts(memento.factoryCounts);
+    this.tickCount = memento.tick;
+    this.log.setTick(this.tickCount);
   }
 
   /**

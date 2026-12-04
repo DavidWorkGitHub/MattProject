@@ -18,7 +18,6 @@ export class EventLog {
     events.subscribe("creatureAte", ({ creature, meal }) => {
       this.add(`${creature.name} ate ${meal instanceof Creature ? meal.name : "a carrot"}`);
     });
-    events.subscribe("creatureAdded", ({ creature }) => this.add(`${creature.name} appeared`));
     events.subscribe("message", ({ text }) => this.add(text));
   }
 

@@ -15,4 +15,8 @@ export class PlayerControlledState extends LivingState {
   protected act(): void {
     // nothing: the player moves it
   }
+
+  public clone(): PlayerControlledState {
+    return new PlayerControlledState(); // no data of its own, so a new one is an exact copy
+  }
 }

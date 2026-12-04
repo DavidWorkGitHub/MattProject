@@ -149,6 +149,22 @@ export class World extends Subject {
     this.notify();
   }
 
+  /** Takes every creature and every piece of food off the grid. */
+  public clear(): void {
+    this.batch(() => {
+      for (const creature of [...this.creatures]) {
+        this.removeCreature(creature);
+      }
+      for (let row = 0; row < HEIGHT; row++) {
+        for (let col = 0; col < WIDTH; col++) {
+          this.grid[row][col] = null;
+        }
+      }
+      this.selected = null;
+      this.notify();
+    });
+  }
+
   /** Puts some food in a square. */
   public addFood(food: Food, row: number, col: number): void {
     this.grid[row][col] = food;

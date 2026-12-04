@@ -12,6 +12,7 @@ import { MovementStrategy } from "../strategy/MovementStrategy.ts";
 import { PatrolStrategy } from "../strategy/PatrolStrategy.ts";
 import { RandomWalkStrategy } from "../strategy/RandomWalkStrategy.ts";
 import { SeekStrategy } from "../strategy/SeekStrategy.ts";
+import type { CreatureState } from "../state/CreatureState.ts";
 import { WanderingState } from "../state/WanderingState.ts";
 import { SPECIES, Species } from "./Species.ts";
 
@@ -36,13 +37,41 @@ export class CreatureFactory {
     }
     const number = (this.made.get(speciesName) ?? 0) + 1;
     this.made.set(speciesName, number);
+    return this.build(`${speciesName} ${number}`, species, row, col, new WanderingState());
+  }
 
+  /**
+   * Re-makes a creature from saved details (used when a Memento is restored): the same name, place, hunger
+   * and state, with fresh strategies.
+   */
+  public rebuild(name: string, speciesName: string, row: number, col: number, hunger: number, state: CreatureState): Creature {
+    const species: Species | undefined = SPECIES[speciesName];
+    if (!species) {
+      throw new Error(`CreatureFactory: unknown species "${speciesName}"`);
+    }
+    const creature = this.build(name, species, row, col, state);
+    creature.hunger = hunger;
+    return creature;
+  }
+
+  /** How many of each species it has made (saved in a Memento, so names carry on from the right number). */
+  public getCounts(): Map<string, number> {
+    return new Map(this.made);
+  }
+
+  /** Sets how many of each species it has made (when a Memento is restored). */
+  public setCounts(counts: ReadonlyMap<string, number>): void {
+    this.made.clear();
+    for (const [species, count] of counts) this.made.set(species, count);
+  }
+
+  private build(name: string, species: Species, row: number, col: number, state: CreatureState): Creature {
     const wander: MovementStrategy = species.wander === "patrol"
       ? new PatrolStrategy(this.random)
       : new RandomWalkStrategy(this.random);
     const strategies = { wander, seekFood: SeekStrategy.food(), flee: new FleeStrategy() };
 
-    return new Creature(`${speciesName} ${number}`, species, row, col, strategies, new WanderingState());
+    return new Creature(name, species, row, col, strategies, state);
   }
 
   /** Makes a creature in a random empty square of the world, and adds it. Null if the world is full. */

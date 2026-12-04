@@ -25,4 +25,8 @@ export class HungryState extends LivingState {
       creature.setState(new EatingState(creature.species.eatingTicks, eaten));
     }
   }
+
+  public clone(): HungryState {
+    return new HungryState(); // no data of its own, so a new one is an exact copy
+  }
 }

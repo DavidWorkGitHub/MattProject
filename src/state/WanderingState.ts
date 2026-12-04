@@ -29,4 +29,8 @@ export class WanderingState extends LivingState {
       creature.setState(new EatingState(creature.species.eatingTicks, eaten)); // stumbled onto something to eat
     }
   }
+
+  public clone(): WanderingState {
+    return new WanderingState(); // no data of its own, so a new one is an exact copy
+  }
 }

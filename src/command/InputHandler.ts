@@ -11,6 +11,8 @@ import { CommandHistory } from "./CommandHistory.ts";
 import { MoveCommand } from "./MoveCommand.ts";
 import { SelectCreatureCommand } from "./SelectCreatureCommand.ts";
 import { ChangeSpeedCommand, StepCommand, TogglePauseCommand } from "./SimulationCommands.ts";
+import { SnapshotHistory } from "../memento/SnapshotHistory.ts";
+import { RestoreSnapshotCommand, SaveSnapshotCommand } from "./SnapshotCommands.ts";
 import { SpawnCreatureCommand } from "./SpawnCreatureCommand.ts";
 
 export interface KeyBinding {
@@ -24,6 +26,7 @@ export interface KeyBinding {
 
 export class InputHandler {
   public readonly history: CommandHistory;
+  public readonly snapshots = new SnapshotHistory();
   private readonly game: Game;
   private readonly bindings: KeyBinding[] = [];
 
@@ -57,6 +60,9 @@ export class InputHandler {
     this.bind(["f"], "add a carrot", () => new AddFoodCommand(game));
     this.bind([" "], "pause / carry on", () => new TogglePauseCommand(game));
     this.bind(["n"], "one tick (while paused)", () => new StepCommand(game));
+    this.bind(["k"], "save a snapshot of everything (Memento)", () => new SaveSnapshotCommand(game, this.snapshots));
+    this.bind(["o"], "go back to the last snapshot (U undoes this)", () =>
+      new RestoreSnapshotCommand(game, this.snapshots));
     this.bind(["+", "="], "faster", () => new ChangeSpeedCommand(game.config, true));
     this.bind(["-"], "slower", () => new ChangeSpeedCommand(game.config, false));
   }
