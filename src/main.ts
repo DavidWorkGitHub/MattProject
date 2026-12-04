@@ -4,6 +4,7 @@
 
 import { SimulationConfig } from "./config/SimulationConfig.ts";
 import { InputHandler } from "./command/InputHandler.ts";
+import { ToggleCommand } from "./command/SimulationCommands.ts";
 import { Display } from "./view/Display.ts";
 import { Game } from "./Game.ts";
 
@@ -12,7 +13,11 @@ config.applyQueryString(location.search); // e.g. dist/index.html?seed=42&rabbit
 
 const game = new Game(config);
 const input = new InputHandler(game);
-const display = new Display(game, input.describe());
+// the view's own controls: each key flips one DECORATOR on or off (and doing it again - or undo - flips it back)
+const display = new Display(game);
+input.bind(["b"], "show / hide state badges", () => new ToggleCommand("state badges", () => display.toggleOption("badges")));
+input.bind(["h"], "show / hide hunger bars", () => new ToggleCommand("hunger bars", () => display.toggleOption("hunger")));
+display.showControls(input.describe());
 game.world.attach(display); // the Display observes the World - it is told every time the world changes
 display.render(); // draw the first frame - nothing has changed yet, so nobody has been notified
 
