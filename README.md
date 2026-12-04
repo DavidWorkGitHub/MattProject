@@ -839,6 +839,7 @@ To start with, every creature lives on its own. Take control of one to move it y
 |---|---|---|
 | **Tab** | take control of the next creature | `SelectCreatureCommand` |
 | **1** - **9** | take control of creature 1 - 9 (in the order they were added) | `SelectCreatureCommand` |
+| **click** a creature | take control of it | `SelectCreatureCommand` (via `InputHandler.handleClick()`) |
 | **Esc** | let go of the creature (it lives on its own again) | `SelectCreatureCommand(null)` |
 | **↑ ↓ ← →** | move the creature you control one square. Moving onto food (or prey, for a lizard or snake) eats it. | `MoveCommand` |
 | **A** / **R** / **L** / **S** | add an ant / rabbit / lizard / snake in a random empty square | `SpawnCreatureCommand` |
@@ -868,25 +869,28 @@ The page shows:
 
 ## 6. Tests
 
-90 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
+98 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
 every pattern without a browser, because the model, the states, the strategies, the commands, the
 decorators and the mementos don't touch the DOM:
 
 | File | Covers |
 |---|---|
 | `tests/Subject.test.ts` | Observer: attach, notify, detach |
-| `tests/World.test.ts` | the grid, movement rules, predators eating prey, `findNearest()`, notifications |
+| `tests/World.test.ts` | the grid, movement rules, predators eating prey, `findNearest()`, notifications, batching (including nested batches), `undoMove()`, `clear()` |
 | `tests/Game.test.ts` | starting population, one notification per tick (batching), food regrowth |
 | `tests/SimulationConfig.test.ts` | Singleton (one instance, reset, query string, speed) and seeded randomness |
 | `tests/CreatureFactory.test.ts` | Factory: species, naming, unknown species, spawning |
 | `tests/Strategy.test.ts` | each Strategy on its own |
 | `tests/State.test.ts` | each State and the transitions between them |
 | `tests/EventBus.test.ts` | Publish / Subscribe, and the EventLog and PopulationCounter subscribers |
-| `tests/Command.test.ts` | each Command, undo (including restoring eaten food), the history, the key bindings |
+| `tests/Command.test.ts` | each Command, undo (including restoring eaten food and skipping commands that can no longer be undone), the history, the key bindings, clicking to select |
 | `tests/Decorator.test.ts` | each Decorator, stacking them, and `buildRenderer()` |
 | `tests/Memento.test.ts` | Memento: snapshots record everything, restore exactly (more than once), aren't changed by the running simulation, keep selection and states, redraw once; the caretaker's limit; undoing a restore; the K / O keys |
 | `tests/helpers.ts` | not a test file: `FixedRandom` (predictable random numbers) and `makeCreature()` |
 | `tests/CountingObserver.ts` | not a test file: an Observer that counts notifications |
+
+**Continuous integration:** `.github/workflows/test.yml` runs the type check, lint, tests and build on
+GitHub Actions for every push and pull request. The result shows as a tick or a cross next to each commit.
 
 ---
 
@@ -914,6 +918,7 @@ build.ts, tools/             build and test scripts from the starter project (un
 deno.json, deno.lock         tasks and dependency versions
 artificial_life.celbridge, terminal.console, claude.console   Celbridge project files
 README_AI_USAGE.md           how generative AI was used in this project
+.github/workflows/test.yml   GitHub Actions: check, lint, test and build on every push
 ```
 
 `dist/` and `test_output/` are made by the build and are not committed.
@@ -940,6 +945,10 @@ The work was done one step at a time, one commit per step, so the history shows 
 14. Memento (save and restore snapshots), with its unit tests
 15. A UML class diagram for every pattern
 16. The Memento documentation (this README and the AI usage notes)
+17. More tests for batching, undo and clearing the world
+18. Click a creature to take control of it
+19. GitHub Actions workflow for the tests
+20. README updates for the above
 
 ---
 
