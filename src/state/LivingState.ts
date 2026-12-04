@@ -9,12 +9,16 @@
 // The subclasses fill in the steps; they never change the order.
 
 import type { Creature } from "../model/Creature.ts";
+import type { Food } from "../model/Food.ts";
 import type { World } from "../model/World.ts";
 import { FleeStrategy } from "../strategy/FleeStrategy.ts";
 import type { MovementStrategy } from "../strategy/MovementStrategy.ts";
 import type { CreatureState } from "./CreatureState.ts";
 import { DeadState } from "./DeadState.ts";
-import { EatingState } from "./EatingState.ts";
+
+// LivingState must not import any of its own subclasses (or EatingState, which imports one): the states
+// import each other in a circle, and a subclass can only be defined ("extends LivingState") once this file
+// has finished loading.
 
 export abstract class LivingState implements CreatureState {
   public abstract readonly name: string;
@@ -54,17 +58,13 @@ export abstract class LivingState implements CreatureState {
   }
 
   /**
-   * Takes one step chosen by the strategy - if it is the creature's turn to move. Returns false if the
-   * strategy had no step to offer. A creature that steps onto something it eats starts eating.
+   * Takes one step chosen by the strategy - if it is the creature's turn to move. Returns what it ate (or
+   * null), or "no step" if the strategy had nowhere to go.
    */
-  protected moveUsing(strategy: MovementStrategy, creature: Creature, world: World): boolean {
-    if (!creature.isReadyToMove()) return true;
+  protected moveUsing(strategy: MovementStrategy, creature: Creature, world: World): Creature | Food | null | "no step" {
+    if (!creature.isReadyToMove()) return null;
     const step = strategy.nextStep(creature, world);
-    if (step === null) return false;
-    const result = world.moveCreature(creature, step.dRow, step.dCol);
-    if (result?.eaten) {
-      creature.setState(new EatingState(creature.species.eatingTicks, result.eaten));
-    }
-    return true;
+    if (step === null) return "no step";
+    return world.moveCreature(creature, step.dRow, step.dCol)?.eaten ?? null;
   }
 }

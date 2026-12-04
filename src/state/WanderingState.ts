@@ -4,6 +4,7 @@ import { SimulationConfig } from "../config/SimulationConfig.ts";
 import type { Creature } from "../model/Creature.ts";
 import type { World } from "../model/World.ts";
 import type { CreatureState } from "./CreatureState.ts";
+import { EatingState } from "./EatingState.ts";
 import { FleeingState } from "./FleeingState.ts";
 import { HungryState } from "./HungryState.ts";
 import { LivingState } from "./LivingState.ts";
@@ -23,6 +24,9 @@ export class WanderingState extends LivingState {
   }
 
   protected act(creature: Creature, world: World): void {
-    this.moveUsing(creature.strategies.wander, creature, world);
+    const eaten = this.moveUsing(creature.strategies.wander, creature, world);
+    if (eaten !== null && eaten !== "no step") {
+      creature.setState(new EatingState(creature.species.eatingTicks, eaten)); // stumbled onto something to eat
+    }
   }
 }

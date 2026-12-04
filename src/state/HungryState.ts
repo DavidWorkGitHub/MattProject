@@ -4,6 +4,7 @@
 import type { Creature } from "../model/Creature.ts";
 import type { World } from "../model/World.ts";
 import type { CreatureState } from "./CreatureState.ts";
+import { EatingState } from "./EatingState.ts";
 import { FleeingState } from "./FleeingState.ts";
 import { LivingState } from "./LivingState.ts";
 
@@ -16,8 +17,12 @@ export class HungryState extends LivingState {
   }
 
   protected act(creature: Creature, world: World): void {
-    if (!this.moveUsing(creature.strategies.seekFood, creature, world)) {
-      this.moveUsing(creature.strategies.wander, creature, world);
+    let eaten = this.moveUsing(creature.strategies.seekFood, creature, world);
+    if (eaten === "no step") {
+      eaten = this.moveUsing(creature.strategies.wander, creature, world);
+    }
+    if (eaten !== null && eaten !== "no step") {
+      creature.setState(new EatingState(creature.species.eatingTicks, eaten));
     }
   }
 }
