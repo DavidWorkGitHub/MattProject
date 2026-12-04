@@ -24,6 +24,8 @@ While the work was going on, I also asked for:
 - a separate commit for every step, so the history shows the project being built one pattern at a time
 - every commit to be pushed to GitHub
 - the commits to be merged into `main`
+- after the first version was finished, more depth: a UML class diagram for every pattern, more unit tests,
+  and a Memento pattern for saving and restoring the simulation (suggested by Claude, and I agreed)
 
 ## What the AI did
 
@@ -32,13 +34,14 @@ Claude did most of the hands-on work. Specifically:
 | Area | What Claude did |
 |---|---|
 | **Understanding the starter** | Read the starter repository (all five example folders, the exercises and the build scripts) and chose `ex4-observer-pattern` as the base, because it already had MVC and the Observer pattern. |
-| **Choosing patterns** | Proposed which patterns to add and where each fits naturally: Singleton, Factory, Strategy, State, Template Method, Publish / Subscribe, Command and Decorator. Several of these follow ideas suggested in the starter's own exercises 5 and 6 (event bus, State pattern with Wandering / Hungry / Eating). |
+| **Choosing patterns** | Proposed which patterns to add and where each fits naturally: Singleton, Factory, Strategy, State, Template Method, Publish / Subscribe, Command and Decorator, and later Memento. Several of these follow ideas suggested in the starter's own exercises 5 and 6 (event bus, State pattern with Wandering / Hungry / Eating). |
 | **Code** | Wrote all the new TypeScript in `src/` (about 40 files) and the changes to the starter's files (`World`, `Creature`, `Game`, `Display`, `main.ts`), keeping the starter's coding style (explicit `public` / `private` / `readonly`, and comments explaining each class's role in its pattern). |
 | **Page** | Rewrote `public/index.html` and the project section of `public/css/styles.css` (side panels, badges, hunger bars). |
-| **Tests** | Wrote the tests in `tests/` (79 tests in total, including the updated starter tests) and ran them after every step. |
+| **Tests** | Wrote the tests in `tests/` (90 tests in total, including the updated starter tests and 11 for the Memento) and ran them after every step. |
 | **Debugging** | Found and fixed its own bugs as it went, for example a circular import between the state classes that crashed one test file (commit 7), a type error in the key bindings, ties in the flee strategy, and a Mermaid diagram that would not render. |
 | **Checking it works** | Built the project and opened `dist/index.html` in a headless browser to check that it ran without console errors, and took the screenshot in the README. It also checked that every Mermaid diagram in the README parses. |
-| **Documentation** | Wrote `README.md` (pattern descriptions, class / sequence / state diagrams, configuration, controls) and drafted this file. |
+| **Memento** | Added save / restore snapshots (`src/memento/`, `Game.createMemento()` / `restore()`, the K / O keys). This included a `clone()` method on every state so that a snapshot never shares a state object with the live simulation, and making "go back" undoable through the Command pattern. |
+| **Documentation** | Wrote `README.md` (pattern descriptions, a UML class diagram for every pattern, sequence and state diagrams, configuration, controls) and drafted this file. |
 | **Git** | Made one commit per step, with descriptive messages, pushed each one, and fast-forwarded `main` when I asked for a merge. Each commit message includes a `Co-Authored-By: Claude` line. |
 
 The starter project's build tooling (`build.ts`, `tools/`), sprites and Celbridge files are Dr Matt Smith's

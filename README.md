@@ -6,7 +6,7 @@ take control of any creature and move it yourself, add creatures and food, pause
 
 The project adapts and extends Dr Matt Smith's starter project
 [`artificial_life_OO_TS`](https://github.com/dr-matt-smith/artificial_life_OO_TS) (its `ex4-observer-pattern`
-folder, which already had MVC and the Observer pattern). It has been extended to illustrate **nine design
+folder, which already had MVC and the Observer pattern). It has been extended to illustrate **ten design
 patterns**, each in its own folder of `src/`.
 
 ![screenshot](README_images/screenshot.png)
@@ -27,6 +27,7 @@ patterns**, each in its own folder of `src/`.
    - [Template Method](#28-template-method)
    - [Command](#29-command)
    - [Decorator](#210-decorator)
+   - [Memento](#211-memento)
 3. [How the patterns work together](#3-how-the-patterns-work-together)
 4. [How to configure and run the system](#4-how-to-configure-and-run-the-system)
 5. [User controls](#5-user-controls)
@@ -50,6 +51,7 @@ patterns**, each in its own folder of `src/`.
 | **Template Method** | behavioural | `state/LivingState.ts` (`update()`) | the fixed outline of a tick that every living state fills in |
 | **Command** | behavioural | `command/*.ts` | every key press becomes a command object, and moves, additions and selections can be undone |
 | **Decorator** | structural | `view/render/*.ts` | each grid square is drawn by a stack of renderers that can be switched on and off |
+| **Memento** | behavioural | `memento/*.ts`, `Game.createMemento()` / `Game.restore()` | save a snapshot of the whole simulation and go back to it later |
 
 MVC and Observer came with the starter project. They are kept, and extended (the Display now observes a much
 richer World, and `World.batch()` was added so it redraws once per tick). All the other patterns are new.
@@ -495,7 +497,7 @@ Every action the player can take is an object with `execute()`. Actions that can
 | GoF role | Class |
 |---|---|
 | Command | `Command` interface (`src/command/Command.ts`): `description`, `execute(): boolean`, optional `undo(): boolean` |
-| ConcreteCommands | `MoveCommand`, `SelectCreatureCommand`, `SpawnCreatureCommand`, `AddFoodCommand` (undoable). `TogglePauseCommand`, `StepCommand`, `ChangeSpeedCommand` (not undoable). `ToggleCommand` (undo = toggle again). |
+| ConcreteCommands | `MoveCommand`, `SelectCreatureCommand`, `SpawnCreatureCommand`, `AddFoodCommand`, `RestoreSnapshotCommand` (undoable). `TogglePauseCommand`, `StepCommand`, `ChangeSpeedCommand`, `SaveSnapshotCommand` (not undoable). `ToggleCommand` (undo = toggle again). |
 | Invoker | `InputHandler` (`src/command/InputHandler.ts`) maps keys to commands. `CommandHistory` (`src/command/CommandHistory.ts`) runs them and keeps an undo stack. |
 | Receivers | `Game`, `World`, `SimulationConfig`, `Display` |
 
@@ -537,6 +539,8 @@ classDiagram
     Command <|.. StepCommand
     Command <|.. ChangeSpeedCommand
     Command <|.. ToggleCommand
+    Command <|.. SaveSnapshotCommand
+    Command <|.. RestoreSnapshotCommand
     InputHandler --> CommandHistory : runs commands through
     InputHandler ..> Command : creates
     CommandHistory o-- "*" Command : undo stack
@@ -612,6 +616,92 @@ classDiagram
     Display --> SquareRenderer : draws each square with
 ```
 
+### 2.11 Memento
+
+The Memento pattern captures an object's internal state so it can be put back later, without exposing that
+state to anyone else. Here it saves a **snapshot of the whole simulation**: press **K** to save, and **O** to
+go back to the latest snapshot.
+
+| GoF role | Class / method |
+|---|---|
+| Originator | `Game` (`src/Game.ts`). `createMemento()` makes a snapshot and `restore(memento)` goes back to one. |
+| Memento | `GameMemento` (`src/memento/GameMemento.ts`) holds the tick, a `CreatureRecord` per creature (name, species, row, col, hunger, state, selected), the carrot positions and the factory's name counters. Everything is `readonly`. |
+| Caretaker | `SnapshotHistory` (`src/memento/SnapshotHistory.ts`) keeps up to 10 mementos and hands back the newest (`save()`, `latest()`). It only uses the memento's `description` ("tick 120: 7 creatures, 9 carrots") and never looks inside or changes one. |
+
+Design decisions:
+
+- **The snapshot shares nothing with the live simulation.** Creatures are stored as plain records, not as the
+  live `Creature` objects. Each creature's state is copied with the new `CreatureState.clone()` method (each
+  state copies its own data, such as `SleepingState`'s ticks left). Without the clone, a sleeping creature's
+  saved state would keep counting down as the simulation ran on, and the snapshot would quietly change.
+- **The same memento can be restored any number of times.** `restore()` clones each saved state again
+  rather than handing over the saved object.
+- **`restore()` rebuilds the world** inside one `World.batch()`: it calls `World.clear()`, adds the carrots,
+  then has the **Factory** re-make each creature (`CreatureFactory.rebuild()`) with its saved name, place,
+  hunger and state. The Display redraws once, and the event bus reports every removal and addition, so
+  the population counts stay right.
+- **Memento + Command.** Saving and going back are commands (`SaveSnapshotCommand`, `RestoreSnapshotCommand`
+  in `src/command/SnapshotCommands.ts`). `RestoreSnapshotCommand.execute()` first takes a memento of
+  "just before", so **U** (undo) can take you back to where you were before you pressed **O**.
+
+```mermaid
+classDiagram
+    class Game {
+        <<Originator>>
+        +createMemento() GameMemento
+        +restore(memento) void
+    }
+    class GameMemento {
+        <<Memento>>
+        +tick number
+        +creatures CreatureRecord[]
+        +food Square[]
+        +factoryCounts Map
+        +description string
+    }
+    class CreatureRecord {
+        +name string
+        +species string
+        +row number
+        +col number
+        +hunger number
+        +state CreatureState
+        +selected boolean
+    }
+    class SnapshotHistory {
+        <<Caretaker>>
+        -snapshots GameMemento[]
+        +save(memento) void
+        +latest() GameMemento
+    }
+    class RestoreSnapshotCommand {
+        -before GameMemento
+        +execute() boolean
+        +undo() boolean
+    }
+    Game ..> GameMemento : creates / reads
+    GameMemento *-- "*" CreatureRecord
+    SnapshotHistory o-- "*" GameMemento
+    SaveSnapshotCommand --> SnapshotHistory : save()
+    RestoreSnapshotCommand --> SnapshotHistory : latest()
+    RestoreSnapshotCommand --> Game : restore()
+```
+
+```mermaid
+sequenceDiagram
+    actor Player
+    participant Cmd as RestoreSnapshotCommand
+    participant Caretaker as SnapshotHistory
+    participant Game
+    Player->>Cmd: O key
+    Cmd->>Caretaker: latest()
+    Caretaker-->>Cmd: memento
+    Cmd->>Game: createMemento() (kept as "before")
+    Cmd->>Game: restore(memento)
+    Player->>Cmd: U key (undo)
+    Cmd->>Game: restore(before)
+```
+
 ---
 
 ## 3. How the patterns work together
@@ -654,6 +744,8 @@ classDiagram
     LivingState ..|> CreatureState : [Template Method]
     Creature o-- MovementStrategy : [Strategy]
     Display --> SquareRenderer : [Decorator]
+    Game ..> GameMemento : createMemento() [Memento]
+    InputHandler --> SnapshotHistory : caretaker
 ```
 
 One tick, start to finish:
@@ -670,7 +762,8 @@ One tick, start to finish:
 5. When the batch ends, the World **notifies** the `Display` once. The Display draws every square through its
    **Decorator** stack.
 6. Key presses go through the `InputHandler`, which makes a **Command** and runs it through the
-   `CommandHistory`. New creatures come from the **Factory**.
+   `CommandHistory`. New creatures come from the **Factory**. K and O save and restore a **Memento** of the
+   whole simulation.
 
 ---
 
@@ -750,7 +843,9 @@ To start with, every creature lives on its own. Take control of one to move it y
 | **↑ ↓ ← →** | move the creature you control one square. Moving onto food (or prey, for a lizard or snake) eats it. | `MoveCommand` |
 | **A** / **R** / **L** / **S** | add an ant / rabbit / lizard / snake in a random empty square | `SpawnCreatureCommand` |
 | **F** | add a carrot in a random empty square | `AddFoodCommand` |
-| **U** | undo the last move, addition, selection or display toggle (press again to keep going back) | `CommandHistory.undo()` |
+| **K** | save a snapshot of the whole simulation | `SaveSnapshotCommand` (Memento) |
+| **O** | go back to the latest snapshot (U undoes this) | `RestoreSnapshotCommand` (Memento) |
+| **U** | undo the last move, addition, selection, display toggle or snapshot restore (press again to keep going back) | `CommandHistory.undo()` |
 | **Space** | pause / carry on | `TogglePauseCommand` |
 | **N** | run one tick (useful while paused) | `StepCommand` |
 | **+** / **-** | faster / slower | `ChangeSpeedCommand` |
@@ -773,9 +868,9 @@ The page shows:
 
 ## 6. Tests
 
-79 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
-every pattern without a browser, because the model, the states, the strategies, the commands and the
-decorators don't touch the DOM:
+90 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
+every pattern without a browser, because the model, the states, the strategies, the commands, the
+decorators and the mementos don't touch the DOM:
 
 | File | Covers |
 |---|---|
@@ -789,6 +884,7 @@ decorators don't touch the DOM:
 | `tests/EventBus.test.ts` | Publish / Subscribe, and the EventLog and PopulationCounter subscribers |
 | `tests/Command.test.ts` | each Command, undo (including restoring eaten food), the history, the key bindings |
 | `tests/Decorator.test.ts` | each Decorator, stacking them, and `buildRenderer()` |
+| `tests/Memento.test.ts` | Memento: snapshots record everything, restore exactly (more than once), aren't changed by the running simulation, keep selection and states, redraw once; the caretaker's limit; undoing a restore; the K / O keys |
 | `tests/helpers.ts` | not a test file: `FixedRandom` (predictable random numbers) and `makeCreature()` |
 | `tests/CountingObserver.ts` | not a test file: an Observer that counts notifications |
 
@@ -808,8 +904,10 @@ src/
   state/                     State: CreatureState, LivingState (Template Method) and the 7 concrete states
   strategy/                  Strategy: MovementStrategy and the 4 concrete strategies
   command/                   Command: Command, CommandHistory, InputHandler and the concrete commands
+                             (including SnapshotCommands for the Memento)
   view/                      Display (view + Observer), EventLog, PopulationCounter (subscribers)
   view/render/               Decorator: SquareRenderer, BasicSquareRenderer, SquareRendererDecorator, Decorators
+  memento/                   Memento: GameMemento (the snapshot), SnapshotHistory (the caretaker)
 public/                      index.html, css/styles.css, images/sprites/ (copied into dist/ by the build)
 tests/                       Deno tests (see above)
 build.ts, tools/             build and test scripts from the starter project (unchanged)
@@ -839,6 +937,9 @@ The work was done one step at a time, one commit per step, so the history shows 
 11. Page layout and styles
 12. This README
 13. The AI usage notes (`README_AI_USAGE.md`)
+14. Memento (save and restore snapshots), with its unit tests
+15. A UML class diagram for every pattern
+16. The Memento documentation (this README and the AI usage notes)
 
 ---
 
