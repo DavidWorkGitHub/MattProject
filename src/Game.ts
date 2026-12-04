@@ -2,36 +2,57 @@
 // No DOM in here either - main.ts passes in the name of each key that is pressed.
 // It doesn't tell the Display about changes: the World does that itself, by notifying its observers.
 
-import { Creature } from "./model/Creature.ts";
+import { SimulationConfig } from "./config/SimulationConfig.ts";
+import { CreatureFactory } from "./factory/CreatureFactory.ts";
 import { Food } from "./model/Food.ts";
 import { World } from "./model/World.ts";
 
+export const FOOD_IMAGE = "images/sprites/carrot.png";
+
 export class Game {
   public readonly world: World;
-  public readonly ant: Creature;
-  public readonly rabbit: Creature;
+  public readonly factory: CreatureFactory;
+  private readonly config: SimulationConfig;
 
-  constructor() {
+  constructor(config: SimulationConfig = SimulationConfig.getInstance()) {
+    this.config = config;
     this.world = new World();
+    this.factory = new CreatureFactory(config.getRandom());
 
-    this.ant = new Creature("ant", "images/sprites/ant.png", 2, 3);
-    this.rabbit = new Creature("rabbit", "images/sprites/rabbit.png", 8, 15);
-    this.world.addCreature(this.ant);
-    this.world.addCreature(this.rabbit);
+    const start: [string, number][] = [
+      ["ant", config.startAnts],
+      ["rabbit", config.startRabbits],
+      ["snake", config.startSnakes],
+    ];
+    for (const [species, count] of start) {
+      for (let i = 0; i < count; i++) {
+        this.factory.spawn(species, this.world);
+      }
+    }
+    for (let i = 0; i < config.startFood; i++) {
+      this.growFood();
+    }
 
-    this.world.addFood(new Food("images/sprites/carrot.png"), 2, 8);
-    this.world.addFood(new Food("images/sprites/carrot.png"), 5, 12);
-    this.world.addFood(new Food("images/sprites/carrot.png"), 9, 4);
+    const creatures = this.world.getCreatures();
+    if (creatures.length > 0) {
+      this.world.selectCreature(creatures[0]);
+    }
+  }
 
-    this.world.selectCreature(this.ant);
+  /** Puts a piece of food in a random empty square. */
+  public growFood(): void {
+    const square = this.world.randomEmptySquare(this.config.getRandom());
+    if (square) {
+      this.world.addFood(new Food(FOOD_IMAGE), square.row, square.col);
+    }
   }
 
   /** Handles one key press, e.g. "1", "2", "ArrowUp". */
   public handleKey(key: string): void {
-    if (key === "1") {
-      this.world.selectCreature(this.ant);
-    } else if (key === "2") {
-      this.world.selectCreature(this.rabbit);
+    const creatures = this.world.getCreatures();
+    if (key >= "1" && key <= "9") {
+      const creature = creatures[Number(key) - 1];
+      if (creature) this.world.selectCreature(creature);
     } else if (key === "ArrowUp") {
       this.moveSelected(-1, 0);
     } else if (key === "ArrowDown") {
@@ -43,10 +64,7 @@ export class Game {
     }
   }
 
-  /**
-   * One "tick" of the simulation - main.ts calls it every frame. It does nothing yet: later, creatures
-   * could wander, get hungry, ... - by calling World methods, which notify the observers.
-   */
+  /** One "tick" of the simulation - nothing moves on its own yet. */
   public update(): void {
   }
 

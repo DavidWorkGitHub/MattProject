@@ -3,6 +3,7 @@
 import { assertEquals } from "@std/assert";
 import { Creature } from "../src/model/Creature.ts";
 import { Food } from "../src/model/Food.ts";
+import { SPECIES } from "../src/factory/Species.ts";
 import { HEIGHT, WIDTH, World } from "../src/model/World.ts";
 import { CountingObserver } from "./CountingObserver.ts";
 
@@ -22,7 +23,7 @@ Deno.test("a new world is all empty squares", () => {
 
 Deno.test("a creature can be added to the grid", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
   world.addCreature(ant);
   assertEquals(world.getSquare(3, 4), ant);
 });
@@ -36,7 +37,7 @@ Deno.test("food can be added to the grid", () => {
 
 Deno.test("moving a creature updates its position and the grid", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
   world.addCreature(ant);
 
   world.moveCreature(ant, 0, 1);
@@ -49,7 +50,7 @@ Deno.test("moving a creature updates its position and the grid", () => {
 
 Deno.test("a creature cannot move off the edge of the grid", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 0, 0);
+  const ant = new Creature("ant", SPECIES.ant, 0, 0);
   world.addCreature(ant);
 
   world.moveCreature(ant, -1, 0);
@@ -62,8 +63,8 @@ Deno.test("a creature cannot move off the edge of the grid", () => {
 
 Deno.test("a creature cannot move into another creature", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
-  const rabbit = new Creature("rabbit", "rabbit.png", 3, 5);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
+  const rabbit = new Creature("rabbit", SPECIES.rabbit, 3, 5);
   world.addCreature(ant);
   world.addCreature(rabbit);
 
@@ -76,7 +77,7 @@ Deno.test("a creature cannot move into another creature", () => {
 
 Deno.test("a creature that moves onto food eats it", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
   world.addCreature(ant);
   world.addFood(new Food("heart.png"), 3, 5);
 
@@ -92,7 +93,7 @@ Deno.test("a new world has nothing selected", () => {
 
 Deno.test("selectCreature() selects the creature, and notifies the observers", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
   world.addCreature(ant);
   const observer = new CountingObserver();
   world.attach(observer);
@@ -109,7 +110,7 @@ Deno.test("adding a creature or food notifies the observers", () => {
   const observer = new CountingObserver();
   world.attach(observer);
 
-  world.addCreature(new Creature("ant", "ant.png", 3, 4));
+  world.addCreature(new Creature("ant", SPECIES.ant, 3, 4));
   world.addFood(new Food("heart.png"), 5, 6);
 
   assertEquals(observer.count, 2);
@@ -117,7 +118,7 @@ Deno.test("adding a creature or food notifies the observers", () => {
 
 Deno.test("moving a creature notifies the observers", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 3, 4);
+  const ant = new Creature("ant", SPECIES.ant, 3, 4);
   world.addCreature(ant);
   const observer = new CountingObserver();
   world.attach(observer);
@@ -129,8 +130,8 @@ Deno.test("moving a creature notifies the observers", () => {
 
 Deno.test("a move that is blocked by the edge, or another creature, does not notify", () => {
   const world = new World();
-  const ant = new Creature("ant", "ant.png", 0, 0);
-  const rabbit = new Creature("rabbit", "rabbit.png", 0, 1);
+  const ant = new Creature("ant", SPECIES.ant, 0, 0);
+  const rabbit = new Creature("rabbit", SPECIES.rabbit, 0, 1);
   world.addCreature(ant);
   world.addCreature(rabbit);
   const observer = new CountingObserver();
@@ -140,4 +141,54 @@ Deno.test("a move that is blocked by the edge, or another creature, does not not
   world.moveCreature(ant, 0, 1); // into the rabbit
 
   assertEquals(observer.count, 0);
+});
+
+Deno.test("a meat eater that moves onto its prey eats it, and the prey leaves the world", () => {
+  const world = new World();
+  const snake = new Creature("snake", SPECIES.snake, 3, 4);
+  const rabbit = new Creature("rabbit", SPECIES.rabbit, 3, 5);
+  world.addCreature(snake);
+  world.addCreature(rabbit);
+
+  const result = world.moveCreature(snake, 0, 1);
+
+  assertEquals(result?.eaten, rabbit);
+  assertEquals(world.getSquare(3, 5), snake);
+  assertEquals(world.getCreatures(), [snake]);
+});
+
+Deno.test("a plant eater cannot eat a creature, and a meat eater cannot eat food", () => {
+  const world = new World();
+  const rabbit = new Creature("rabbit", SPECIES.rabbit, 3, 4);
+  const snake = new Creature("snake", SPECIES.snake, 5, 5);
+  world.addCreature(rabbit);
+  world.addCreature(snake);
+  world.addFood(new Food("carrot.png"), 5, 6);
+
+  assertEquals(world.canMoveTo(rabbit, 4, 4), true);
+  assertEquals(world.canMoveTo(snake, 5, 6), false); // food
+  assertEquals(world.moveCreature(snake, 0, 1), null);
+});
+
+Deno.test("findNearest() finds the closest matching square", () => {
+  const world = new World();
+  const ant = new Creature("ant", SPECIES.ant, 0, 0);
+  world.addCreature(ant);
+  world.addFood(new Food("carrot.png"), 5, 5);
+  world.addFood(new Food("carrot.png"), 1, 2);
+
+  const nearest = world.findNearest(ant, (square) => square instanceof Food);
+  assertEquals(nearest, { row: 1, col: 2, distance: 3 });
+  assertEquals(world.findNearest(ant, (square) => square instanceof Food, 2), null);
+});
+
+Deno.test("removeCreature() takes it off the grid and clears the selection", () => {
+  const world = new World();
+  const ant = new Creature("ant", SPECIES.ant, 2, 2);
+  world.addCreature(ant);
+  world.selectCreature(ant);
+  world.removeCreature(ant);
+  assertEquals(world.getSquare(2, 2), null);
+  assertEquals(world.getSelected(), null);
+  assertEquals(world.getCreatures(), []);
 });

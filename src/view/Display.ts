@@ -48,7 +48,7 @@ export class Display implements Observer {
       for (const square of row) {
         if (square instanceof Creature) {
           const selected = square === selectedCreature ? " class=\"selected\"" : "";
-          html += `<td${selected}><img src="${square.image}" alt="${square.name}"></td>`;
+          html += `<td${selected}><img src="${square.image}" alt="${square.species.name}" title="${square.name}"></td>`;
         } else if (square instanceof Food) {
           html += `<td><img src="${square.image}" alt="food"></td>`;
         } else {
