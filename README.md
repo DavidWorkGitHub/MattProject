@@ -916,7 +916,7 @@ public/                      index.html, css/styles.css, images/sprites/ (copied
 tests/                       Deno tests (see above)
 build.ts, tools/             build and test scripts from the starter project (unchanged)
 deno.json, deno.lock         tasks and dependency versions
-artificial_life.celbridge, terminal.console, claude.console   Celbridge project files
+artificial_life.celbridge, terminal.console   Celbridge project files
 README_AI_USAGE.md           how generative AI was used in this project
 .github/workflows/test.yml   GitHub Actions: check, lint, test and build on every push
 ```

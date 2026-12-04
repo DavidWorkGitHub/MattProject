@@ -34,7 +34,6 @@ htmlcov/
 .vs/
 .vscode/
 .idea/
-.claude/
 .mcp.json
 
 # Environment and secrets

@@ -43,7 +43,7 @@ Claude did most of the hands-on work. Specifically:
 | **Memento** | Added save / restore snapshots (`src/memento/`, `Game.createMemento()` / `restore()`, the K / O keys). This included a `clone()` method on every state so that a snapshot never shares a state object with the live simulation, and making "go back" undoable through the Command pattern. |
 | **Documentation** | Wrote `README.md` (pattern descriptions, a UML class diagram for every pattern, sequence and state diagrams, configuration, controls) and drafted this file. |
 | **Later additions** | When I asked for more commits: extra edge-case tests (batching, undo, clearing), clicking a creature to take control of it, and a GitHub Actions workflow that runs the checks and tests on every push. |
-| **Git** | Made one commit per step, with descriptive messages, pushed each one, and fast-forwarded `main` when I asked for a merge. Each commit message includes a `Co-Authored-By: Claude` line. |
+| **Git** | Made one commit per step, with descriptive messages, pushed each one, and fast-forwarded `main` when I asked for a merge. At my request, the AI co-author lines were later removed from the commit messages and the commits put under my name. This file is the record of the AI's part in the work. |
 
 The starter project's build tooling (`build.ts`, `tools/`), sprites and Celbridge files are Dr Matt Smith's
 and were not changed (apart from renaming the Celbridge project file).
