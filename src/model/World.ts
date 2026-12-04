@@ -23,6 +23,8 @@ export class World extends Subject {
   public readonly grid: Square[][];
   private readonly creatures: Creature[] = []; // every creature on the grid, in the order they were added
   private selected: Creature | null = null; // the creature the player controls - null if none
+  private batchDepth = 0; // > 0 while inside batch(): changes are counted, not notified
+  private changedInBatch = false;
 
   constructor() {
     super();
@@ -34,6 +36,42 @@ export class World extends Subject {
       }
       this.grid.push(squares);
     }
+  }
+
+  /**
+   * Runs `work`, notifying the observers just ONCE at the end (if anything changed) instead of after every
+   * single change. A tick moves every creature: without this, the Display would redraw once per creature.
+   */
+  public batch(work: () => void): void {
+    this.batchDepth++;
+    try {
+      work();
+    } finally {
+      this.batchDepth--;
+    }
+    if (this.batchDepth === 0 && this.changedInBatch) {
+      this.changedInBatch = false;
+      super.notify();
+    }
+  }
+
+  /** Tells the observers something changed that the world can't see by itself (e.g. a creature got hungrier). */
+  public markChanged(): void {
+    this.notify();
+  }
+
+  /** Notifies the observers now - or, inside batch(), once the batch has finished. */
+  protected override notify(): void {
+    if (this.batchDepth > 0) {
+      this.changedInBatch = true;
+    } else {
+      super.notify();
+    }
+  }
+
+  /** True if the creature is (still) in the world. */
+  public contains(creature: Creature): boolean {
+    return this.creatures.includes(creature);
   }
 
   /** Returns what is in a square (null if it is empty). */

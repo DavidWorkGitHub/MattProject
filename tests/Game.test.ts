@@ -3,6 +3,7 @@
 import { assertEquals } from "@std/assert";
 import { SimulationConfig } from "../src/config/SimulationConfig.ts";
 import { Game } from "../src/Game.ts";
+import { CountingObserver } from "./CountingObserver.ts";
 
 function smallConfig(): SimulationConfig {
   SimulationConfig.resetForTests();
@@ -22,9 +23,31 @@ Deno.test("the game starts with the configured creatures and food", () => {
   assertEquals(game.world.countFood(), 5);
 });
 
-Deno.test("the first creature is selected to start with", () => {
+Deno.test("nothing is selected to start with: every creature lives on its own", () => {
   const game = new Game(smallConfig());
-  assertEquals(game.world.getSelected(), game.world.getCreatures()[0]);
+  assertEquals(game.world.getSelected(), null);
+});
+
+Deno.test("tick() notifies the observers once, however many creatures move", () => {
+  const game = new Game(smallConfig());
+  const observer = new CountingObserver();
+  game.world.attach(observer);
+  game.tick();
+  assertEquals(observer.count, 1);
+  assertEquals(game.getTickCount(), 1);
+});
+
+Deno.test("food grows back every foodRegrowEvery ticks", () => {
+  const config = smallConfig();
+  config.startAnts = 0;
+  config.startRabbits = 0;
+  config.startSnakes = 0;
+  config.foodRegrowEvery = 2;
+  const game = new Game(config);
+  game.tick();
+  assertEquals(game.world.countFood(), 5);
+  game.tick();
+  assertEquals(game.world.countFood(), 6);
 });
 
 Deno.test("the same seed sets up the same world", () => {

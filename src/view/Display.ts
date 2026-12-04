@@ -8,16 +8,19 @@ import { Food } from "../model/Food.ts";
 import { Observer } from "../observer/Observer.ts";
 import { Subject } from "../observer/Subject.ts";
 import { World } from "../model/World.ts";
+import type { Game } from "../Game.ts";
 
 export class Display implements Observer {
+  private readonly game: Game;
   private readonly world: World;
   private readonly table: HTMLTableElement | null;
   private readonly status: HTMLParagraphElement | null;
   private readonly counters: HTMLParagraphElement | null;
   private renderCount = 0; // how many times render() has been called
 
-  constructor(world: World) {
-    this.world = world;
+  constructor(game: Game) {
+    this.game = game;
+    this.world = game.world;
     this.table = document.querySelector<HTMLTableElement>("#grid");
     this.status = document.querySelector<HTMLParagraphElement>("#status");
     this.counters = document.querySelector<HTMLParagraphElement>("#counters");
@@ -33,7 +36,9 @@ export class Display implements Observer {
   /** Shows the frame count and the render() count. Called every frame, so it is kept cheap. */
   public showCounters(frameCount: number): void {
     if (!this.counters) return;
-    this.counters.textContent = `Frames: ${frameCount} | render() calls: ${this.renderCount}`;
+    const paused = this.game.paused ? " | PAUSED" : "";
+    this.counters.textContent =
+      `Tick: ${this.game.getTickCount()} | Frames: ${frameCount} | render() calls: ${this.renderCount}${paused}`;
   }
 
   /** Redraws the grid and the status line from the current state of the world. */
@@ -59,6 +64,9 @@ export class Display implements Observer {
     }
     this.table.innerHTML = html;
 
-    this.status.textContent = `Selected: ${selectedCreature ? selectedCreature.name : "nothing"}`;
+    this.status.textContent = selectedCreature
+      ? `Selected: ${selectedCreature.name} - ${selectedCreature.getState().name}, ` +
+        `hunger ${Math.round(selectedCreature.hunger)} / ${selectedCreature.species.starveAt}`
+      : "Selected: nothing";
   }
 }
