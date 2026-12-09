@@ -27,6 +27,8 @@ export class SelectCreatureCommand implements Command {
 
   public undo(): boolean {
     if (this.previous && !this.game.world.contains(this.previous)) return false;
+    // a creature that died after the selection is still on the grid for a few ticks: don't bring it back to life
+    if (this.previous && this.previous.getState().name.startsWith("dead")) return false;
     this.game.selectCreature(this.previous);
     return true;
   }

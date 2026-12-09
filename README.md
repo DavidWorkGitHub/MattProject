@@ -869,7 +869,7 @@ The page shows:
 
 ## 6. Tests
 
-98 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
+99 tests in `tests/` run with every build (`deno task build`, `deno task dev`, `deno task test`). They cover
 every pattern without a browser, because the model, the states, the strategies, the commands, the
 decorators and the mementos don't touch the DOM:
 
