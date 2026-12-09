@@ -12,6 +12,7 @@ import { SelectCreatureCommand } from "../src/command/SelectCreatureCommand.ts";
 import { SpawnCreatureCommand } from "../src/command/SpawnCreatureCommand.ts";
 import { PlayerControlledState } from "../src/state/PlayerControlledState.ts";
 import { WanderingState } from "../src/state/WanderingState.ts";
+import { DeadState } from "../src/state/DeadState.ts";
 import { RIGHT } from "../src/strategy/MovementStrategy.ts";
 import { makeCreature } from "./helpers.ts";
 
@@ -159,4 +160,19 @@ Deno.test("clicking a creature takes control of it; clicking an empty square doe
   input.handleKey("u");
   assertEquals(game.world.getSelected(), null);
   assertEquals(input.handleClick(-1, 99), false);
+});
+
+Deno.test("undoing a selection does not bring back a creature that has died since", () => {
+  const game = emptyGame();
+  const ant = makeCreature("ant", 2, 2);
+  const rabbit = makeCreature("rabbit", 5, 5);
+  game.world.addCreature(ant);
+  game.world.addCreature(rabbit);
+  game.selectCreature(ant);
+  const command = new SelectCreatureCommand(game, rabbit);
+  command.execute();
+  ant.setState(new DeadState("starved")); // still on the grid, lying still
+  assertEquals(command.undo(), false);
+  assertInstanceOf(ant.getState(), DeadState);
+  assertEquals(game.world.getSelected(), rabbit);
 });
